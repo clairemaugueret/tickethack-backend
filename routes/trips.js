@@ -4,7 +4,7 @@ var router = express.Router();
 const Trip = require('../models/trips');
 
 
-router.get("/search", (req, res) => {
+router.post("/search", (req, res) => {
   const nextDay = Number(req.body.date.substr(8)) + 1
   const nextDate = req.body.date.substr(0, 8) + nextDay
     Trip.find({
