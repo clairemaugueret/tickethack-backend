@@ -8,6 +8,8 @@ var logger = require('morgan');
 require('./models/connection');
 
 var tripsRouter = require('./routes/trips');
+var cartRouter = require('./routes/cart');
+var bookingRouter = require('./routes/booking');
 
 var app = express();
 
@@ -21,5 +23,7 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/trips', tripsRouter);
+app.use('/cart', cartRouter);
+app.use('/booking', bookingRouter);
 
 module.exports = app;
