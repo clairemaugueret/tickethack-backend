@@ -18,9 +18,12 @@ router.post("/search", (req, res) => {
     endDate = `${req.body.date}T22:00:00.000Z`;
   }
 
+  const formattedDeparture = req.body.departure.charAt(0).toUpperCase() + req.body.departure.substring(1)
+  const formattedArrival = req.body.arrival.charAt(0).toUpperCase() + req.body.arrival.substring(1)
+
     Trip.find({
-      departure: req.body.departure,
-      arrival: req.body.arrival,
+      departure: formattedDeparture,
+      arrival: formattedArrival,
       date: {"$gte": startDate, "$lt": endDate}
     }).then(data => {
       if (data.length !== 0) {
@@ -48,7 +51,7 @@ router.post("/search", (req, res) => {
           tripsHours.push(formattedDate)
         }
         res.json({ result: true, trips: data, hours: tripsHours});
-        console.log(data.length)
+
       } else {
         res.json({ result: false, error: "No trip found" });
       }
