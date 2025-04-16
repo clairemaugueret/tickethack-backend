@@ -29,7 +29,31 @@ router.post('/:id', (req, res) => {
 router.get('/', (req, res) => {
     Booking.find().then(data => {
         if (data.length !== 0) {
-            res.json({ result: true, myBooking: data })
+
+            let tripsHours = [];
+            for (let trip of data) {
+              const hours = new Date(trip.date).getHours();
+              const minutes = new Date(trip.date).getMinutes();
+              let formattedHours = "";
+              let formattedMin = "";
+    
+              if (hours < 10) {
+                  formattedHours = `0${hours}`;
+              } else {
+                  formattedHours = `${hours}`;
+              }
+    
+              if (minutes < 10) {
+                  formattedMin = `0${minutes}`;
+              } else {
+                  formattedMin = `${minutes}`;
+              }
+    
+              const formattedDate = `${formattedHours}:${formattedMin}`
+              tripsHours.push(formattedDate)
+            }
+
+            res.json({ result: true, myBooking: data, hours: tripsHours })
         } else {
             res.json({ result: false, error: "No tickets in your bookings" })
         }
