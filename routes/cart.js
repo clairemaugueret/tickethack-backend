@@ -28,5 +28,16 @@ router.post('/:id', (req, res) => {
 })
 
 
+router.get('/', (req, res) => {
+    Cart.find().then(data => {
+        if (data.length !== 0) {
+            res.json({ result: true, myCart: data })
+        } else {
+            res.json({ result: false, error: "No tickets in your cart" })
+        }
+    });
+ })
+
+
 
 module.exports = router;
