@@ -29,9 +29,9 @@ router.post('/:id', (req, res) => {
 router.get('/', (req, res) => {
     Booking.find().then(data => {
         if (data.length !== 0) {
-            res.json({ myBooking: data })
+            res.json({ result: true, myBooking: data })
         } else {
-            res.json({ myBooking: "No tickets in your booking" })
+            res.json({ result: false, error: "No tickets in your bookings" })
         }
     });
  })
