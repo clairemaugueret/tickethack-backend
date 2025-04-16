@@ -13,7 +13,15 @@ router.post('/:id', (req, res) => {
             price: cart.price
         })
     
-        newBooking.save().then();
+        newBooking.save().then(() => {
+            Booking.find().then(data => {
+                if (data.length !== 0) {
+                    res.json({ result: "Travel booked"})
+                } else {
+                    res.json({ result: "No tickets in your booking" })
+                }
+            })
+        });
     })
 })
 
