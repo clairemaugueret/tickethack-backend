@@ -17,9 +17,9 @@ router.post('/:id', (req, res) => {
         newCart.save().then(() => {
             Cart.find().then(data => {
                 if (data) {
-                    res.json({ myCart: data })
+                    res.json({ result: "Travel purchased" })
                 } else {
-                    res.json({ myCart: "No tickets in your cart" })
+                    res.json({ result: "No tickets in your cart" })
                 }
             });
         })
@@ -35,6 +35,19 @@ router.get('/', (req, res) => {
         } else {
             res.json({ result: false, error: "No tickets in your cart" })
         }
+    });
+ })
+
+
+ router.delete('/:id', (req, res) => {
+    Cart.deleteOne({_id: req.params.id}).then(data => {
+        if (data.deletedCount > 0) {
+            Cart.find().then(data => {
+                res.json({ result: true, myCart: data });
+              });
+            } else {
+              res.json({ result: false, error: "Trip not found" });
+            }
     });
  })
 
