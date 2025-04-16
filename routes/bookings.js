@@ -1,7 +1,7 @@
 var express = require("express");
 var router = express.Router();
 
-const Booking = require('../models/booking');
+const Booking = require('../models/bookings');
 const Cart = require("../models/cart");
 
 router.post('/:id', (req, res) => {
@@ -13,16 +13,21 @@ router.post('/:id', (req, res) => {
             price: cart.price
         })
     
-        newBooking.save().then(() => {
-            Booking.find().then(data => {
-                if (data) {
-                    res.json({ myBooking: data })
-                } else {
-                    res.json({ myBooking: "No tickets in your booking" })
-                }
-            });
-        })
+        newBooking.save().then();
     })
 })
+
+
+router.get('/', (req, res) => {
+    Booking.find().then(data => {
+        if (data.length !== 0) {
+            res.json({ myBooking: data })
+        } else {
+            res.json({ myBooking: "No tickets in your booking" })
+        }
+    });
+ })
+
+
 
 module.exports = router;

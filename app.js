@@ -9,7 +9,7 @@ require('./models/connection');
 
 var tripsRouter = require('./routes/trips');
 var cartRouter = require('./routes/cart');
-var bookingRouter = require('./routes/booking');
+var bookingsRouter = require('./routes/bookings');
 
 var app = express();
 
@@ -24,6 +24,6 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/trips', tripsRouter);
 app.use('/cart', cartRouter);
-app.use('/booking', bookingRouter);
+app.use('/bookings', bookingsRouter);
 
 module.exports = app;
