@@ -3,7 +3,7 @@ var router = express.Router();
 
 const Trip = require('../models/trips');
 
-
+// Route to display all the trips searched by the user
 router.post("/search", (req, res) => {
   let startDate;
   let endDate;
