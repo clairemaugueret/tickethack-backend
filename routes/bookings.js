@@ -34,6 +34,7 @@ router.get("/", (req, res) => {
   Booking.find().then((data) => {
     if (data.length !== 0) {
       let tripsHours = [];
+      data.sort((a, b) => new Date(a.date) - new Date(b.date));
       for (let trip of data) {
         const hours = new Date(trip.date).getHours();
         const minutes = new Date(trip.date).getMinutes();

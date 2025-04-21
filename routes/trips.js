@@ -27,7 +27,7 @@ router.post("/search", (req, res) => {
       date: {"$gte": startDate, "$lt": endDate}
     }).then(data => {
       if (data.length !== 0) {
-
+        data.sort((a, b) => new Date(a.date) - new Date(b.date));
         let tripsHours = [];
         for (let trip of data) {
           const hours = new Date(trip.date).getHours();
