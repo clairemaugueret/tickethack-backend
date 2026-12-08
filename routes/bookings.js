@@ -1,67 +1,50 @@
 var express = require("express");
 var router = express.Router();
+const mongoose = require('mongoose');
 
 const Booking = require("../models/bookings");
 const Cart = require("../models/cart");
+const { formatHour } = require('../modules/time');
 
 // Route to add a trip to the bookings and delete it from the cart
-router.post("/:id", (req, res) => {
-  Cart.findById(req.params.id).then((cart) => {
-    const newBooking = new Booking({
+router.post("/:id", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ result: false, error: "Invalid id" });
+  }
+
+  try {
+    const cart = await Cart.findById(req.params.id);
+    if (!cart) {
+      return res.status(404).json({ result: false, error: "No tickets found in cart" });
+    }
+
+    await new Booking({
       departure: cart.departure,
       arrival: cart.arrival,
       date: cart.date,
       price: cart.price,
-    });
+    }).save();
+    await Cart.deleteOne({ _id: req.params.id });
 
-    newBooking.save().then(() => {
-      Cart.deleteOne({ _id: req.params.id }).then((data) => {
-        if (data.deletedCount > 0) {
-          Cart.find().then((data) => {
-            res.json({ result: "Travel pourchased and deleted from cart" });
-          });
-        } else {
-          res.json({ error: "No tickets found in cart" });
-        }
-      });
-    });
-  });
+    res.json({ result: true });
+  } catch (error) {
+    console.error('Booking error:', error);
+    res.status(500).json({ result: false, error: "Server error" });
+  }
 });
 
-
 // Route to display all the trips in the bookings
-router.get("/", (req, res) => {
-  Booking.find().then((data) => {
-    if (data.length !== 0) {
-      let tripsHours = [];
-      data.sort((a, b) => new Date(a.date) - new Date(b.date));
-      for (let trip of data) {
-        const hours = new Date(trip.date).getHours();
-        const minutes = new Date(trip.date).getMinutes();
-        let formattedHours = "";
-        let formattedMin = "";
-
-        if (hours < 10) {
-          formattedHours = `0${hours}`;
-        } else {
-          formattedHours = `${hours}`;
-        }
-
-        if (minutes < 10) {
-          formattedMin = `0${minutes}`;
-        } else {
-          formattedMin = `${minutes}`;
-        }
-
-        const formattedDate = `${formattedHours}:${formattedMin}`;
-        tripsHours.push(formattedDate);
-      }
-
-      res.json({ result: true, myBooking: data, hours: tripsHours });
-    } else {
-      res.json({ result: false, error: "No tickets in your bookings" });
+router.get("/", async (req, res) => {
+  try {
+    const data = await Booking.find().sort({ date: 1 });
+    if (data.length === 0) {
+      return res.json({ result: false, error: "No tickets in your bookings" });
     }
-  });
+    res.json({ result: true, myBooking: data, hours: data.map((trip) => formatHour(trip.date)) });
+  } catch (error) {
+    console.error('Bookings error:', error);
+    res.status(500).json({ result: false, error: "Server error" });
+  }
 });
 
 module.exports = router;

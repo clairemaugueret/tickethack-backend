@@ -1,62 +1,50 @@
 var express = require("express");
 var router = express.Router();
 
-const Trip = require('../models/trips');
+const Schedule = require('../models/schedules');
+const { toParisDate, isValidDay, formatHour } = require('../modules/time');
 
-// Route to display all the trips searched by the user
-router.post("/search", (req, res) => {
-  let startDate;
-  let endDate;
-  const previousDay = Number(req.body.date.substr(8)) - 1;
-  const previousDate = req.body.date.substr(0, 8) + previousDay;
+const formatCity = (city = '') => {
+  const trimmed = String(city).trim().toLowerCase();
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+};
 
-  if (req.body.date <= req.body.actualDate) {
-    startDate = req.body.actualDate;
-    endDate = `${req.body.date.substr(0, 10)}T22:00:00.000Z`;
-  } else {
-    startDate = `${previousDate}T22:00:00.000Z`;
-    endDate = `${req.body.date}T22:00:00.000Z`;
+// Route to display the trips of the day searched by the user
+router.post("/search", async (req, res) => {
+  const { departure, arrival, date } = req.body;
+
+  if (!departure || !arrival || !isValidDay(date)) {
+    return res.status(400).json({ result: false, error: "Missing or invalid fields" });
   }
 
-  const formattedDeparture = req.body.departure.charAt(0).toUpperCase() + req.body.departure.substring(1)
-  const formattedArrival = req.body.arrival.charAt(0).toUpperCase() + req.body.arrival.substring(1)
-
-    Trip.find({
-      departure: formattedDeparture,
-      arrival: formattedArrival,
-      date: {"$gte": startDate, "$lt": endDate}
-    }).then(data => {
-      if (data.length !== 0) {
-        data.sort((a, b) => new Date(a.date) - new Date(b.date));
-        let tripsHours = [];
-        for (let trip of data) {
-          const hours = new Date(trip.date).getHours();
-          const minutes = new Date(trip.date).getMinutes();
-          let formattedHours = "";
-          let formattedMin = "";
-
-          if (hours < 10) {
-              formattedHours = `0${hours}`;
-          } else {
-              formattedHours = `${hours}`;
-          }
-
-          if (minutes < 10) {
-              formattedMin = `0${minutes}`;
-          } else {
-              formattedMin = `${minutes}`;
-          }
-
-          const formattedDate = `${formattedHours}:${formattedMin}`
-          tripsHours.push(formattedDate)
-        }
-        res.json({ result: true, trips: data, hours: tripsHours});
-
-      } else {
-        res.json({ result: false, error: "No trip found" });
-      }
+  try {
+    const schedules = await Schedule.find({
+      departure: formatCity(departure),
+      arrival: formatCity(arrival),
     });
-  });
 
+    // Trips that already left today are not offered
+    const now = new Date();
+    const trips = schedules
+      .map((schedule) => ({
+        scheduleId: schedule._id,
+        departure: schedule.departure,
+        arrival: schedule.arrival,
+        date: toParisDate(date, schedule.time),
+        price: schedule.price,
+      }))
+      .filter((trip) => trip.date > now)
+      .sort((a, b) => a.date - b.date);
+
+    if (trips.length === 0) {
+      return res.json({ result: false, error: "No trip found" });
+    }
+
+    res.json({ result: true, trips, hours: trips.map((trip) => formatHour(trip.date)) });
+  } catch (error) {
+    console.error('Trip search error:', error);
+    res.status(500).json({ result: false, error: "Server error" });
+  }
+});
 
 module.exports = router;

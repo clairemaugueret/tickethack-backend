@@ -1,79 +1,74 @@
 var express = require("express");
 var router = express.Router();
+const mongoose = require('mongoose');
 
 const Cart = require('../models/cart');
-const Trip = require("../models/trips");
+const Schedule = require('../models/schedules');
+const { toParisDate, isValidDay, formatHour } = require('../modules/time');
 
-// Route to add a trip to the cart
-router.post('/:id', (req, res) => {
-    Trip.findById(req.params.id).then(trip => {
-        const newCart = new Cart({
-            departure: trip.departure,
-            arrival: trip.arrival,
-            date: trip.date,
-            price: trip.price
-        })
-    
-        newCart.save().then(() => {
-            Cart.find().then(data => {
-                if (data) {
-                    res.json({ result: "Travel added to your cart" })
-                } else {
-                    res.json({ result: "No tickets in your cart" })
-                }
-            });
-        })
-    })
-    
-})
+// Route to add a trip to the cart: date and price are rebuilt from the schedule
+router.post('/', async (req, res) => {
+    const { scheduleId, date } = req.body;
+
+    if (!mongoose.isValidObjectId(scheduleId) || !isValidDay(date)) {
+        return res.status(400).json({ result: false, error: "Missing or invalid fields" });
+    }
+
+    try {
+        const schedule = await Schedule.findById(scheduleId);
+        if (!schedule) {
+            return res.status(404).json({ result: false, error: "Trip not found" });
+        }
+
+        const tripDate = toParisDate(date, schedule.time);
+        if (tripDate <= new Date()) {
+            return res.status(400).json({ result: false, error: "This trip has already left" });
+        }
+
+        await new Cart({
+            departure: schedule.departure,
+            arrival: schedule.arrival,
+            date: tripDate,
+            price: schedule.price
+        }).save();
+
+        res.json({ result: true });
+    } catch (error) {
+        console.error('Add to cart error:', error);
+        res.status(500).json({ result: false, error: "Server error" });
+    }
+});
 
 // Route to display all the trips in cart
-router.get('/', (req, res) => {
-    Cart.find().then(data => {
-        if (data.length !== 0) {
-
-            let tripsHours = [];
-            for (let trip of data) {
-              const hours = new Date(trip.date).getHours();
-              const minutes = new Date(trip.date).getMinutes();
-              let formattedHours = "";
-              let formattedMin = "";
-    
-              if (hours < 10) {
-                  formattedHours = `0${hours}`;
-              } else {
-                  formattedHours = `${hours}`;
-              }
-    
-              if (minutes < 10) {
-                  formattedMin = `0${minutes}`;
-              } else {
-                  formattedMin = `${minutes}`;
-              }
-    
-              const formattedDate = `${formattedHours}:${formattedMin}`
-              tripsHours.push(formattedDate)
-            }
-
-
-            res.json({ result: true, myCart: data, hours: tripsHours })
-        } else {
-            res.json({ result: false, error: "No tickets in your cart" })
+router.get('/', async (req, res) => {
+    try {
+        const data = await Cart.find().sort({ date: 1 });
+        if (data.length === 0) {
+            return res.json({ result: false, error: "No tickets in your cart" });
         }
-    });
- })
+        res.json({ result: true, myCart: data, hours: data.map((trip) => formatHour(trip.date)) });
+    } catch (error) {
+        console.error('Cart error:', error);
+        res.status(500).json({ result: false, error: "Server error" });
+    }
+});
 
- // Route to delete a trip from the cart
- router.delete('/:id', (req, res) => {
-    Cart.deleteOne({_id: req.params.id}).then(data => {
-        if (data.deletedCount > 0) {
-            Cart.find().then(data => {
-                res.json({ result: true, myCart: data });
-              });
-            } else {
-              res.json({ result: false, error: "Trip not found" });
-            }
-    });
- })
+// Route to delete a trip from the cart
+router.delete('/:id', async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).json({ result: false, error: "Invalid id" });
+    }
+
+    try {
+        const { deletedCount } = await Cart.deleteOne({ _id: req.params.id });
+        if (deletedCount === 0) {
+            return res.json({ result: false, error: "Trip not found" });
+        }
+        res.json({ result: true, myCart: await Cart.find() });
+    } catch (error) {
+        console.error('Cart delete error:', error);
+        res.status(500).json({ result: false, error: "Server error" });
+    }
+});
 
 module.exports = router;
